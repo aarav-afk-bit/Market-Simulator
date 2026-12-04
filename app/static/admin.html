@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Simulator · Admin</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>🛠 CONTEST CONTROL</h1><span id="status" class="pill">…</span><span id="clock" class="mut"></span><span class="grow"></span><a href="/">← trading screen</a></header>
+<main style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+  <div class="card"><h3>Admin token</h3><div class="pad"><input id="tok" type="password" placeholder="ADMIN_TOKEN env var"><div class="mut" style="margin-top:6px">Kept only in this browser tab.</div></div></div>
+  <div class="card"><h3>Starting capital per contestant</h3><div class="pad">
+    <div class="row"><input id="cap" type="number" step="100000" min="10000" value="10000000"><button class="btn buy" onclick="setCap()">Set capital</button></div>
+    <div class="mut" style="margin-top:6px">Every contestant gets this virtual amount (₹) to spread across stocks, bonds, futures, options, FX and commodities. Currently: <b id="capNow">–</b>. Locked once anyone has traded - use <b>Reset contest</b> first (users are kept).</div>
+    <div id="capmsg" style="margin-top:8px"></div></div></div>
+  <div class="card"><h3>Concentration limit</h3><div class="pad">
+    <div class="row"><input id="lim" type="number" min="5" max="100" step="1" value="30"><button class="btn buy" onclick="setLim()">Set max %</button></div>
+    <div class="mut" style="margin-top:6px">Max share of a contestant's net worth in <b>one asset</b> (a stock plus its futures/options, an ETF with its index/commodity, or a single bond). Currently: <b id="limNow">–</b>. 100 = no limit. Applies to new orders; positions that drift above it after a rally are not force-sold but can't be added to.</div>
+    <div id="limmsg" style="margin-top:8px"></div></div></div>
+  <div class="card"><h3>Clock</h3><div class="pad">
+    <div class="row"><button class="btn buy" onclick="ctl({action:'start'})">▶ Start / resume</button><button class="btn ghost" onclick="ctl({action:'pause'})">⏸ Pause</button></div>
+    <div class="row" style="margin-top:8px"><input id="spt" type="number" step="0.05" value="0.2"><button class="btn ghost" onclick="ctl({action:'speed',sec_per_tick:+$('spt').value})">Set seconds / tick</button></div>
+    <div class="mut" style="margin:4px 0 8px">0.2 s/tick = 75 s per trading day. 1 s/tick = 6¼ min per day.</div>
+    <div class="row"><input id="seek" type="number" min="0" value="0"><button class="btn ghost" onclick="ctl({action:'seek_day',day:+$('seek').value})">Jump to day</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn sell" onclick="if(confirm('Delete ALL trades and news and reset the clock?'))ctl({action:'reset'})">⟲ Reset contest (keeps users)</button></div>
+    <div id="cmsg" style="margin-top:8px"></div></div></div>
+  <div class="card"><h3>Publish news shock</h3><div class="pad">
+    <input id="head" placeholder="Headline, e.g. RBI surprises with 25bp rate cut">
+    <div class="row" style="margin-top:8px"><select id="target"></select><input id="shock" type="number" step="0.5" value="-3"></div>
+    <div class="row" style="margin-top:8px"><input id="delay" type="number" min="0" value="0" title="delay in ticks"><button class="btn buy" onclick="pub()">Publish</button></div>
+    <div class="mut" style="margin-top:6px">Shock is in <b>%</b> for price targets (−3 = −3%) and in <b>bp</b> for RATES (−25 = −25bp on the 3M and 10Y yields). Delay is in ticks (0 = now). Implied vols spike afterwards and decay over ~3 days.</div>
+    <div id="emsg" style="margin-top:8px"></div></div></div>
+  <div class="card"><h3>Scheduled / published news</h3><div class="scroll" style="max-height:340px"><table><thead><tr><th>Tick</th><th>Target</th><th>Shock</th><th>Headline</th><th></th></tr></thead><tbody id="evs"></tbody></table></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const tgs=["EQUITY","BANKS","IT","NIFTY","RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","ITC","SBIN","BHARTIARTL","LT","HINDUNILVR","USD","EUR","GOLD","SILVER","CRUDE","COMMODITIES","RATES"];
+$("target").innerHTML=tgs.map(t=>`<option>${t}</option>`).join("");
+try{$("tok").value=sessionStorage.getItem("adm")||""}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function call(path,opts={}){try{sessionStorage.setItem("adm",$("tok").value)}catch(e){}
+  const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json","X-Admin":$("tok").value}});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Error "+r.status);return j}
+async function ctl(b){const m=$("cmsg");try{const j=await call("/api/admin/control",{method:"POST",body:JSON.stringify(b)});m.className="ok";m.textContent="OK · status "+j.status+" · tick "+j.tick;poll()}catch(e){m.className="err";m.textContent=e.message}}
+async function pub(){const m=$("emsg");
+  try{await call("/api/admin/event",{method:"POST",body:JSON.stringify({target:$("target").value,shock:(+$("shock").value)/100,headline:$("head").value,delay_ticks:+$("delay").value})});m.className="ok";m.textContent="Published";poll()}catch(e){m.className="err";m.textContent=e.message}}
+async function setCap(){const m=$("capmsg");try{await call("/api/admin/capital",{method:"POST",body:JSON.stringify({amount:+$("cap").value})});m.className="ok";m.textContent="Saved";poll()}catch(e){m.className="err";m.textContent=e.message}}
+async function setLim(){const m=$("limmsg");try{await call("/api/admin/limit",{method:"POST",body:JSON.stringify({max_pct:+$("lim").value})});m.className="ok";m.textContent="Saved";poll()}catch(e){m.className="err";m.textContent=e.message}}
+async function del(id){try{await call("/api/admin/event/"+id,{method:"DELETE"});poll()}catch(e){alert(e.message)}}
+async function poll(){try{const s=await(await fetch("/api/state")).json();$("status").textContent=s.status.toUpperCase();$("status").className="pill "+s.status;$("clock").textContent=`${s.date} ${s.clock} · day ${s.day+1}/${s.contest_days} · tick ${s.tick}`;$("seek").max=s.contest_days-1;$("capNow").textContent="₹"+Number(s.start_cash).toLocaleString("en-IN");$("limNow").textContent=Math.round(s.max_concentration*100)+"%";if(!window._limSet){$("lim").value=Math.round(s.max_concentration*100);window._limSet=1}if(!window._capSet){$("cap").value=s.start_cash;window._capSet=1}}catch(e){}
+  try{const j=await call("/api/admin/events");$("evs").innerHTML=j.events.map(e=>`<tr style="cursor:default"><td>${e.tick}</td><td>${esc(e.target)}</td><td>${e.target==="RATES"?(e.shock*100).toFixed(0)+"bp":(e.shock*100).toFixed(1)+"%"}</td><td>${esc(e.headline)}</td><td><button class="tab" onclick="del(${e.id})">✕</button></td></tr>`).join("")}catch(e){}}
+poll();setInterval(poll,3000);
+</script></body></html>

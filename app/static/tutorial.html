@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to play - Market Simulator</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:16px;width:100%;flex:1}
+.prog{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.step{display:none;padding:18px 20px}.step.on{display:block}
+.step h2{margin:0 0 4px;font-size:20px}.step .t{color:var(--mut);font-size:12px;margin-bottom:12px}
+.step p,.step li{font-size:14px;line-height:1.55}.step ul{padding-left:20px}
+.tip,.warn{border-radius:6px;padding:9px 12px;margin:12px 0;font-size:13px}
+.tip{background:#13243f;border:1px solid #234a80}.warn{background:#3a2d10;border:1px solid #6b5217;color:var(--warn)}
+.nav{display:flex;gap:8px;justify-content:space-between;margin-top:14px;align-items:center}
+.nav .btn{flex:0 0 auto;min-width:100px}
+code,kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2>div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.dots button{width:10px;height:10px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}.dots button.on{background:var(--acc)}
+.quiz button{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;font:inherit;cursor:pointer}
+.quiz button.ok{border-color:var(--up);color:var(--up)}.quiz button.no{border-color:var(--dn);color:var(--dn)}
+</style></head><body>
+<header><h1>📈 HOW TO PLAY</h1><span class="mut" id="eta">about 5 minutes</span><span class="grow"></span><a href="/">Skip to the market →</a></header>
+<div class="wrap">
+<div class="prog"><i id="pg"></i></div>
+<div class="card" style="margin-top:12px">
+
+<div class="step on"><h2>Welcome 👋</h2><div class="t">Step 1 of 9 · 30 sec</div>
+<p>You are a portfolio manager in a live, shared market. Everyone starts with the <b>same amount of virtual cash</b> and the same prices. Whoever has the highest <b>net worth</b> at the end tops the leaderboard.</p>
+<ul><li>Assets: <b>stocks, ETFs, government bonds, currencies &amp; commodities, futures and options</b>.</li><li>Prices replay real historical behaviour, sped up: a trading day passes in a minute or two.</li><li>News breaks at random and moves prices, so stay alert.</li></ul>
+<div class="tip">No real money is involved. Experiment freely: you can't break anything.</div></div>
+
+<div class="step"><h2>Joining &amp; your starting capital</h2><div class="t">Step 2 of 9 · 30 sec</div>
+<p>Pick a name, an optional team and a PIN of 4+ characters. The PIN lets you log back in from another phone or laptop.</p>
+<p>Your <b>Net worth</b> and return % are always shown at the top right. Net worth = cash + the value of everything you hold (minus what you owe).</p>
+<div class="warn"><b>Concentration limit:</b> you can't put more than the contest limit (usually <b>30% of net worth</b>) in one asset. A stock and its futures and options count together as one asset. Spread your bets.</div></div>
+
+<div class="step"><h2>Reading the Market tab</h2><div class="t">Step 3 of 9 · 45 sec</div>
+<p>The big table lists everything tradable. Use the chips (Equity, Bond, FX…) to filter.</p>
+<div class="grid2"><div><b>Bid / Ask</b><br>You sell at the bid and buy at the ask. The gap (the spread) is a cost.</div><div><b>Chg %</b><br>Move since the previous close.</div><div><b>RSI, vs SMA50</b><br>Quick technical read: RSI above 70 is stretched, below 30 is oversold.</div><div><b>P/E, Rating</b><br>Valuation and an overall Buy / Neutral / Sell score.</div></div>
+<p>Click any row to load it into the <b>chart</b> and the <b>order ticket</b> on the right.</p></div>
+
+<div class="step"><h2>Placing your first trade</h2><div class="t">Step 4 of 9 · 45 sec</div>
+<ol><li>Click a stock, e.g. <code>RELIANCE</code>.</li><li>In the <b>Order ticket</b>, enter a quantity (the “lot” column shows units per lot).</li><li>Press <b>BUY</b>. It fills at the ask plus a small price impact for big sizes, plus fees.</li></ol>
+<p>Your holdings appear in the <b>Portfolio</b> tab with average price, unrealised profit and an allocation chart. Close a position with the button on its row.</p>
+<div class="tip">Cash instruments (stocks, ETFs, bonds) are <b>long-only</b>: you can only sell what you own. Futures and options can be shorted.</div>
+<div class="warn">Trading is only possible while the contest status at the top says <b>running</b>.</div></div>
+
+<div class="step"><h2>Bonds &amp; the yield curve</h2><div class="t">Step 5 of 9 · 45 sec</div>
+<p>Government bonds pay a coupon (added to your cash) and are priced from the <b>yield curve</b>, shown in the <b>Bonds &amp; curve</b> tab.</p>
+<ul><li><b>Yields up → bond prices down</b>, and long bonds move more (higher duration).</li><li>News about interest rates shifts the whole curve.</li><li><b>DV01</b> = rupees you gain or lose per 1 bp (0.01%) move in yield.</li><li>T-bills pay no coupon and redeem at par.</li></ul></div>
+
+<div class="step"><h2>Currencies &amp; commodities</h2><div class="t">Step 6 of 9 · 30 sec</div>
+<p>You trade FX and commodities through <b>ETFs</b> (e.g. a gold ETF) and <b>futures</b> (USD/INR, gold, silver, crude). The plain “spot” series are reference prices for charts and analysis only.</p>
+<p>Rupee weakness, oil spikes and global risk-off news all show up here. Use them to hedge or diversify.</p></div>
+
+<div class="step"><h2>Futures &amp; options (advanced)</h2><div class="t">Step 7 of 9 · 60 sec</div>
+<ul><li><b>Futures</b> track an underlying and are marked to market daily. You post <b>margin</b>, not the full value, so profits and losses are magnified. They expire on a set day and settle in cash.</li><li><b>Options</b> (Options tab): click a bid or ask in the chain to load it. A call gains if the price rises, a put if it falls. Buying an option risks only the premium; <b>selling</b> one needs margin and can lose a lot.</li><li>The chain shows implied volatility (IV) and delta (Δ). Volatility jumps after news.</li></ul>
+<div class="warn">If your free funds can't cover margin, orders are rejected. Keep a cash buffer.</div></div>
+
+<div class="step"><h2>Technical &amp; fundamental analysis</h2><div class="t">Step 8 of 9 · 60 sec</div>
+<p>The <b>Analysis</b> card (right side) updates for whatever you select:</p>
+<ul><li><b>Technical:</b> moving averages, RSI, MACD, Bollinger Bands and more, each with a Buy / Neutral / Sell signal.</li><li><b>Fundamental:</b> P/E, P/B, ROE, margins and a quality checklist for stocks; duration and yield for bonds.</li><li><b>Daily chart:</b> price with averages, bands and RSI.</li></ul>
+<div class="tip">Indicators never peek at the future. Treat the ratings as hints, not guarantees. News can overrule any chart. Stock fundamentals are illustrative.</div></div>
+
+<div class="step"><h2>Quick check &amp; pro tips</h2><div class="t">Step 9 of 9 · 45 sec</div>
+<div class="quiz" id="quiz"><p><b>You hold only a stock. Can you sell more than you own?</b></p>
+<button data-c="0">Yes, you can short anything</button><button data-c="1">No: stocks are long-only, only futures and options can be shorted</button><button data-c="0">Only on Fridays</button><p id="qr" class="mut"></p></div>
+<ul><li>Diversify across asset types; a news shock hits one asset class at a time.</li><li>Watch the <b>News</b> tab: headlines show the affected asset and size of the move.</li><li>Check the <b>Leaderboard</b> to see how you rank.</li><li>Keep some cash. Margin calls come from being fully invested.</li></ul>
+<p><a class="btn buy" href="/" style="display:inline-block;text-decoration:none;padding:9px 18px;border-radius:6px;color:#06130d;font-weight:600">Start trading →</a></p></div>
+
+</div>
+<div class="nav"><button class="btn ghost" id="prev">← Back</button><div class="dots" id="dots"></div><button class="btn buy" id="next">Next →</button></div>
+</div>
+<script>
+const steps=[...document.querySelectorAll(".step")];let i=0;
+const dots=document.getElementById("dots");
+steps.forEach((_,k)=>{const b=document.createElement("button");b.onclick=()=>go(k);dots.appendChild(b)});
+function go(k){i=Math.max(0,Math.min(steps.length-1,k));steps.forEach((s,j)=>s.classList.toggle("on",j===i));[...dots.children].forEach((d,j)=>d.classList.toggle("on",j===i));
+document.getElementById("pg").style.width=((i+1)/steps.length*100)+"%";document.getElementById("prev").disabled=i===0;
+const n=document.getElementById("next");n.textContent=i===steps.length-1?"Done":"Next →";window.scrollTo(0,0)}
+document.getElementById("prev").onclick=()=>go(i-1);
+document.getElementById("next").onclick=()=>i===steps.length-1?location.href="/":go(i+1);
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(i+1);if(e.key==="ArrowLeft")go(i-1)});
+document.querySelectorAll("#quiz button").forEach(b=>b.onclick=()=>{const ok=b.dataset.c==="1";b.classList.add(ok?"ok":"no");document.getElementById("qr").textContent=ok?"Correct!":"Not quite - try again."});
+go(0);
+</script></body></html>

@@ -1,0 +1,14 @@
+.venv
+.git
+tests
+__pycache__
+*.pyc
+*.log
+market.db*
+.env
+run.ps1
+run.bat
+deploy.ps1
+deploy.bat
+public-link.txt
+vercel-link.txt

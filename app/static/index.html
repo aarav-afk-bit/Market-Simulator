@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Simulator</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>📈 MARKET SIMULATOR</h1>
+  <span id="status" class="pill">…</span>
+  <span id="clock" class="mut"></span>
+  <span class="grow"></span>
+  <a href="/tutorial" target="_blank">📘 How to play (5 min)</a>
+  <span id="who" class="mut"></span>
+  <span>Net worth <b id="hEquity" class="num">–</b></span>
+  <span id="hRet" class="num"></span>
+  <button class="tab" id="logout" style="display:none">Log out</button>
+</header>
+<div id="banner" class="banner" style="display:none"></div>
+<main>
+  <section>
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-t="market">Market</button>
+        <button class="tab" data-t="options">Options</button>
+        <button class="tab" data-t="bonds">Bonds &amp; curve</button>
+        <button class="tab" data-t="portfolio">Portfolio</button>
+        <button class="tab" data-t="board">Leaderboard</button>
+        <button class="tab" data-t="news">News</button>
+      </div>
+      <div id="v-market">
+        <div class="chips" id="chips"></div>
+        <div class="scroll"><table><thead><tr><th>Symbol</th><th>Name</th><th>Bid</th><th>Ask</th><th>Chg %</th><th>RSI</th><th>vs SMA50</th><th>P/E</th><th>Rating</th><th>Lot</th></tr></thead><tbody id="qBody"></tbody></table></div>
+        <div class="pad mut" id="refs"></div>
+      </div>
+      <div id="v-options" style="display:none">
+        <div class="pad row"><select id="optUnd"><option>NIFTY</option><option>RELIANCE</option><option>TCS</option></select><select id="optExp"></select><span class="mut" id="optInfo" style="flex:3"></span></div>
+        <div class="scroll"><table><thead><tr><th>C Bid</th><th>C Ask</th><th>C IV</th><th>C Δ</th><th style="text-align:center">Strike</th><th>P Bid</th><th>P Ask</th><th>P IV</th><th>P Δ</th></tr></thead><tbody id="chainBody"></tbody></table></div>
+        <div class="pad mut">Click a bid/ask to load that option into the ticket. Options are European, cash-settled at expiry. Short options need margin.</div>
+      </div>
+      <div id="v-bonds" style="display:none">
+        <canvas id="curveCv" height="230"></canvas>
+        <div class="scroll"><table><thead><tr><th>Bond</th><th>Cpn %</th><th>Yrs</th><th>Price</th><th>YTM %</th><th>Mod dur</th><th>Convexity</th><th>DV01/lot ₹</th></tr></thead><tbody id="bondBody"></tbody></table></div>
+        <div class="pad mut">Prices are dirty prices per ₹100 face; 1 lot = ₹10,000 face. Coupons are paid to cash semi-annually; T-bills redeem at par.</div>
+      </div>
+      <div id="v-portfolio" style="display:none">
+        <div class="kpis" id="kpis"></div>
+        <h3>Where your capital is</h3>
+        <div class="pad" id="alloc"></div>
+        <div class="scroll"><table><thead><tr><th>Symbol</th><th>Qty (lots)</th><th>Avg</th><th>Last</th><th>Unrealised ₹</th><th>Δ ₹-equiv</th><th></th></tr></thead><tbody id="posBody"></tbody></table></div>
+        <h3>Recent trades</h3>
+        <div class="scroll" style="max-height:220px"><table><thead><tr><th>When</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Fee</th></tr></thead><tbody id="trBody"></tbody></table></div>
+      </div>
+      <div id="v-board" style="display:none"><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th>Team</th><th>Net worth ₹</th><th>Return %</th><th>Trades</th></tr></thead><tbody id="lbBody"></tbody></table></div></div>
+      <div id="v-news" style="display:none" class="news"><ul id="newsList"></ul></div>
+    </div>
+  </section>
+  <aside style="display:grid;gap:12px;align-content:start">
+    <div class="card"><h3><span id="chTitle">Chart</span><span class="grow"></span><span id="chPx" class="num"></span></h3><canvas id="chart" height="230"></canvas></div>
+    <div class="card"><h3><span>Analysis</span><span class="grow"></span><span id="anRate" class="pill"></span></h3>
+      <div class="tabs" id="anTabs"><button class="tab on" data-a="tech">Technical</button><button class="tab" data-a="fund">Fundamental</button><button class="tab" data-a="dchart">Daily chart</button></div>
+      <div id="anBody" class="pad"></div>
+    </div>
+    <div class="card"><h3>Order ticket</h3>
+      <div class="pad">
+        <div class="row"><input id="tSym" placeholder="Symbol e.g. TCS" spellcheck="false"><input id="tQty" type="number" min="1" value="1"></div>
+        <div class="row mut" style="margin:8px 0"><span id="tName"></span><span id="tInfo" class="num"></span></div>
+        <div class="row"><button class="btn buy" id="bBuy">BUY @ <span id="tAsk">–</span></button><button class="btn sell" id="bSell">SELL @ <span id="tBid">–</span></button></div>
+        <div id="msg"></div>
+        <div class="mut">Market orders fill at bid/ask plus size-based impact. Cash instruments are long-only; futures &amp; options can be shorted with margin. Concentration limit applies: max share of net worth in any one asset (stock + its futures/options count together).</div>
+      </div>
+    </div>
+  </aside>
+</main>
+<div class="modal" id="loginModal" style="display:none"><div class="card">
+  <h3 id="mTitle">Join the contest</h3>
+  <label>Name</label><input id="lName" maxlength="30" autocomplete="username">
+  <label id="lTeamL">Team (optional)</label><input id="lTeam" maxlength="30">
+  <label>PIN (4+ chars - lets you log back in from another device)</label><input id="lPin" type="password" autocomplete="current-password">
+  <div class="row" style="margin:12px"><button class="btn buy" id="lGo">Join</button><button class="btn ghost" id="lSwitch">I already have an account</button></div>
+  <div id="lErr" class="err" style="margin:0 12px"></div>
+  <div class="mut" style="margin:10px 12px 0">New here? <a href="/tutorial" target="_blank">Take the 5-minute tutorial</a></div>
+</div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
