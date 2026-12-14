@@ -23,7 +23,7 @@ from . import ledger, pricing
 from .db import (Event, SessionLocal, State, Trade, User, current_tick, get_setting, init_db, load_events,
                  set_setting)
 from .engine import Engine
-from .instruments import BONDS
+from .instruments import BONDS, OPTIONS
 from .market import Market
 from .trading import TradeError, fill
 from .news import AutoNews
@@ -62,7 +62,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # --- CDN caching: public, user-independent GETs are cached at Vercel's edge for a few seconds, so ~120
 # contestants polling the same data cost ~1 function call per TTL instead of one each (keeps the free tier enough).
-_PUBLIC_TTL = {"/api/live": 2, "/api/state": 2, "/api/quotes": 2, "/api/leaderboard": 3, "/api/news": 5, "/api/curve": 3, "/api/history": 4}
+_PUBLIC_TTL = {"/api/live": 2, "/api/state": 2, "/api/quotes": 2, "/api/leaderboard": 3, "/api/news": 5, "/api/curve": 3, "/api/history": 4, "/api/chain": 3}
 
 
 @app.middleware("http")
@@ -208,6 +208,28 @@ def curve(s=Depends(db)):
                       "ytm": round(pricing.curve_yield(rem, y3, y10), 3)})
     out["bonds"] = bonds
     return out
+
+
+@app.get("/api/chain")
+def chain(underlying: str = "NIFTY", expiry: int | None = None, s=Depends(db)):
+    underlying = underlying.upper()
+    if underlying not in OPTIONS:
+        raise HTTPException(400, f"Options available on: {', '.join(OPTIONS)}")
+    _, tick, _ = now_state(s)
+    mkt = mkt_at(s, tick)
+    exps = mkt.uni.expiries(tick // C.TICKS_PER_DAY)
+    expiry = expiry if expiry in exps else exps[0]
+    spot = mkt.spot(underlying, tick)
+    rows = []
+    for k, csym, psym in mkt.uni.chain_symbols(underlying, expiry, spot):
+        row = {"strike": k}
+        for side, sym in (("call", csym), ("put", psym)):
+            q = mkt.quote(mkt.uni.parse(sym), tick)
+            row[side] = {"symbol": sym, "bid": q["bid"], "ask": q["ask"], "mid": q["mid"]}
+        rows.append(row)
+    return {"underlying": underlying, "expiry": expiry, "expiries": exps, "spot": round(spot, 2),
+            "lot": OPTIONS[underlying], "days_to_expiry": round((expiry * C.TICKS_PER_DAY - 1 - tick) / C.TICKS_PER_DAY, 2),
+            "rows": rows}
 
 
 @app.get("/api/history")

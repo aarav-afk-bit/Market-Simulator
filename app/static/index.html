@@ -24,6 +24,7 @@
     <div class="card">
       <div class="tabs" id="tabs">
         <button class="tab on" data-t="market">Market</button>
+        <button class="tab" data-t="options">Options</button>
         <button class="tab" data-t="bonds">Bonds &amp; curve</button>
         <button class="tab" data-t="portfolio">Portfolio</button>
         <button class="tab" data-t="board">Leaderboard</button>
@@ -33,6 +34,11 @@
         <div class="chips" id="chips"></div>
         <div class="scroll"><table><thead><tr><th>Symbol</th><th>Name</th><th>Bid</th><th>Ask</th><th>Chg %</th><th>Lot</th></tr></thead><tbody id="qBody"></tbody></table></div>
         <div class="pad mut" id="refs"></div>
+      </div>
+      <div id="v-options" style="display:none">
+        <div class="pad row"><select id="optUnd"><option>NIFTY</option><option>RELIANCE</option><option>TCS</option></select><select id="optExp"></select><span class="mut" id="optInfo" style="flex:3"></span></div>
+        <div class="scroll"><table><thead><tr><th>Call bid</th><th>Call ask</th><th style="text-align:center">Strike</th><th>Put bid</th><th>Put ask</th></tr></thead><tbody id="chainBody"></tbody></table></div>
+        <div class="pad mut">Click a price to load that option into the order ticket. A <b>call</b> gains if the price ends above the strike, a <b>put</b> if it ends below. You can only buy options (your most loss is the premium) and sell ones you own. They settle in cash at expiry.</div>
       </div>
       <div id="v-bonds" style="display:none">
         <canvas id="curveCv" height="230"></canvas>

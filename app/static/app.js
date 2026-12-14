@@ -5,7 +5,7 @@ const inr = (x) => "₹" + fmt(x, 0);
 const cls = (x) => (x > 0 ? "up" : x < 0 ? "dn" : "");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-let token = null, me = "", st = null, quotes = [], sel = "RELIANCE", selQuote = null, tab = "market", klass = "All", lastPf = null;
+let optQuotes = {}, token = null, me = "", st = null, quotes = [], sel = "RELIANCE", selQuote = null, tab = "market", klass = "All", lastPf = null;
 try { token = localStorage.getItem("ms_token"); me = localStorage.getItem("ms_name") || ""; } catch (e) {}
 
 async function api(path, opts = {}) {
@@ -59,7 +59,7 @@ function onAuth() {
 document.querySelectorAll("#tabs .tab").forEach((b) => (b.onclick = () => {
   tab = b.dataset.t;
   document.querySelectorAll("#tabs .tab").forEach((x) => x.classList.toggle("on", x === b));
-  ["market", "bonds", "portfolio", "board", "news"].forEach((t) => ($("v-" + t).style.display = t === tab ? "" : "none"));
+  ["market", "options", "bonds", "portfolio", "board", "news"].forEach((t) => ($("v-" + t).style.display = t === tab ? "" : "none"));
   refreshTab();
 }));
 
@@ -102,7 +102,7 @@ function drawQuotes() {
 /* ---------------------------------------------------------------- selection, chart, ticket */
 function select(sym) { sel = sym; $("tSym").value = sym; drawQuotes(); updateTicket(); loadChart(); }
 $("tSym").oninput = () => { sel = $("tSym").value.trim().toUpperCase(); updateTicket(); loadChart(); };
-function findQuote(sym) { return quotes.find((q) => q.symbol === sym) || null; }
+function findQuote(sym) { return quotes.find((q) => q.symbol === sym) || optQuotes[sym] || null; }
 function updateTicket() {
   const q = findQuote(sel); selQuote = q;
   $("tName").textContent = q ? q.name : "";
@@ -147,6 +147,29 @@ async function loadChart() {
     lineChart($("chart"), pts, last && first && last[1] >= first[1] ? "#2fd18b" : "#ff5d73");
   } catch (e) { lineChart($("chart"), [], "#fff"); $("chTitle").textContent = "Chart · " + sel; }
 }
+
+/* ---------------------------------------------------------------- options */
+async function loadChain() {
+  const und = $("optUnd").value, exp = $("optExp").value;
+  const j = await api("/api/chain?underlying=" + und + (exp ? "&expiry=" + exp : ""));
+  if (!$("optExp").options.length || $("optExp").dataset.und !== und) {
+    $("optExp").innerHTML = j.expiries.map((e) => `<option value="${e}">Expiry D${e}</option>`).join(""); $("optExp").dataset.und = und;
+  }
+  $("optExp").value = j.expiry;
+  $("optInfo").textContent = `Price ${fmt(j.spot)} · ${fmt(j.days_to_expiry, 1)} days left · 1 lot = ${j.lot} units`;
+  const tb = $("chainBody"); tb.innerHTML = ""; optQuotes = {};
+  const atmI = j.rows.reduce((b, r, i) => (Math.abs(r.strike - j.spot) < Math.abs(j.rows[b].strike - j.spot) ? i : b), 0);
+  j.rows.forEach((r, i) => {
+    for (const s of ["call", "put"]) optQuotes[r[s].symbol] = { symbol: r[s].symbol, name: `${j.underlying} ${r.strike} ${s === "call" ? "Call" : "Put"} (D${j.expiry})`, bid: r[s].bid, ask: r[s].ask, mid: r[s].mid, lot: j.lot, kind: "option" };
+    const tr = document.createElement("tr"); if (i === atmI) tr.className = "atm";
+    const cell = (sym, v) => `<td class="num" data-s="${esc(sym)}" style="cursor:pointer">${fmt(v)}</td>`;
+    tr.innerHTML = cell(r.call.symbol, r.call.bid) + cell(r.call.symbol, r.call.ask) + `<td style="text-align:center"><b>${fmt(r.strike, r.strike % 1 ? 2 : 0)}</b></td>` + cell(r.put.symbol, r.put.bid) + cell(r.put.symbol, r.put.ask);
+    tr.querySelectorAll("td[data-s]").forEach((td) => (td.onclick = () => select(td.dataset.s)));
+    tb.appendChild(tr);
+  });
+  updateTicket();
+}
+$("optUnd").onchange = () => { $("optExp").innerHTML = ""; loadChain(); }; $("optExp").onchange = loadChain;
 
 /* ---------------------------------------------------------------- bonds & curve */
 async function loadCurve() {
@@ -199,6 +222,7 @@ async function loadNews() {
 
 /* ---------------------------------------------------------------- loop */
 function refreshTab() {
+  if (tab === "options") loadChain().catch(() => {});
   if (tab === "bonds") loadCurve().catch(() => {});
   if (tab === "portfolio") loadPortfolio().catch(() => {});
   if (tab === "board") loadBoard().catch(() => {});

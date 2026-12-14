@@ -10,8 +10,8 @@ ETF_GROUP = {"NIFTYBEES": "NIFTY", "GOLDETF": "GOLD", "SILVERETF": "SILVER"}
 
 def group_of(inst) -> str:
     """Concentration group: an ETF joins the index/commodity it tracks (so gold ETF + gold count
-    together); every stock, bond issue and currency is its own group."""
-    return ETF_GROUP.get(inst.symbol, inst.symbol)
+    together); every stock, bond issue and currency is its own group; an option counts with its underlying."""
+    return ETF_GROUP.get(inst.symbol, inst.underlying if inst.kind == "option" else inst.symbol)
 
 
 class Pos:
@@ -64,6 +64,11 @@ def compute(trades: list[dict], tick: int, market: Market, start_cash: float) ->
             continue
         if typ == "coupon":
             cash += p.qty * inst.lot * inst.coupon / 2
+        elif typ == "opt_exp":
+            iv = market.settle_value(inst, et)
+            cash += p.qty * inst.lot * iv
+            realized += p.qty * inst.lot * (iv - p.avg)
+            p.qty, p.avg = 0, 0.0
         elif typ == "mature":
             cash += p.qty * inst.lot * 100.0
             realized += p.qty * inst.lot * (100.0 - p.avg)

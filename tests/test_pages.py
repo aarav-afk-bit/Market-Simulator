@@ -13,7 +13,7 @@ def client():
 def test_pages_and_removed_features(client):
     assert "How to play" in client.get("/tutorial").text
     assert client.get("/").status_code == 200 and client.get("/admin").status_code == 200
-    for gone in ("/api/chain?underlying=NIFTY", "/api/analysis?symbol=TCS", "/api/screener", "/api/algos"):
+    for gone in ("/api/analysis?symbol=TCS", "/api/screener", "/api/algos"):
         assert client.get(gone).status_code == 404
 
 
@@ -25,4 +25,4 @@ def test_live_endpoint_gzip_and_cache_headers(client):
     assert "s-maxage=3600" in client.get("/static/app.js").headers["cache-control"]
     kinds = {q["cls"] for q in j["quotes"]["quotes"]}
     assert {"Equity", "Index", "Bond", "FX", "Commodity"} <= kinds
-    assert not any("FUT" in q["symbol"] or q["kind"] == "option" for q in j["quotes"]["quotes"])
+    assert not any("FUT" in q["symbol"] for q in j["quotes"]["quotes"])

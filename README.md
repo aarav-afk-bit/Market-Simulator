@@ -1,6 +1,6 @@
 # Market Simulator
 
-A multi-asset trading contest in the browser: **stocks, ETFs, government bonds / T-bills, currencies and commodities**, one shared live market for every contestant, live leaderboard, and an admin console to start/pause the clock and publish news shocks. Python (FastAPI) backend + plain HTML/JS frontend - contestants only need the link.
+A multi-asset trading contest in the browser: **stocks, ETFs, government bonds / T-bills, currencies, commodities and basic options**, one shared live market for every contestant, live leaderboard, and an admin console to start/pause the clock and publish news shocks. Python (FastAPI) backend + plain HTML/JS frontend - contestants only need the link.
 
 ## Run it locally
 
@@ -33,7 +33,7 @@ Contestants only ever open a web address. Two ways to get one:
 
 ## Starting capital
 
-Every contestant gets the same virtual capital (default ₹1 crore) to spread across stocks, ETFs, bonds, currencies and commodities. Change it on `/admin` > *Starting capital per contestant* (or set `START_CASH` as the default). It is locked once anyone has traded - press **Reset contest** first (users are kept). Everything is bought outright with cash (no leverage, no short selling); the Portfolio tab shows how each person's capital is split between cash and each asset class.
+Every contestant gets the same virtual capital (default ₹1 crore) to spread across stocks, ETFs, bonds, currencies and commodities. Change it on `/admin` > *Starting capital per contestant* (or set `START_CASH` as the default). It is locked once anyone has traded - press **Reset contest** first (users are kept). Everything is bought outright with cash (no leverage, no short selling; options are buy-only); the Portfolio tab shows how each person's capital is split between cash and each asset class.
 
 ## Concentration limit (30%)
 
@@ -80,6 +80,7 @@ Keep the function region next to the database (every request makes a few queries
 * **Clock** - 1 tick = 1 simulated minute, 375 ticks per trading day. `SEC_PER_TICK=0.2` → 75 s per day (a 30-day contest ≈ 38 min). Admin can pause, change speed, jump to a day.
 * **Bonds** - two-factor curve (3M and 10Y replayed) with a concave Nelson-Siegel-style shape; semi-annual coupons paid to cash, T-bills redeem at par. 1 lot = ₹10,000 face.
 * **Currencies & commodities** - USD/INR, EUR/INR, gold, silver and crude oil trade directly at the spot price in rupees (built from the dollar series x USD/INR so correlations are real), plus gold/silver ETFs. Long-only, bought with cash.
+* **Options** - basic calls and puts on NIFTY, RELIANCE and TCS: plain Black-Scholes using recent realised volatility (no skew, no Greeks), two 21-day expiries, cash-settled, buy-only (you can sell only what you hold), flat fee per contract.
 * **Execution** - market orders fill at bid/ask plus size-dependent impact; brokerage fees apply. Everything is long-only and fully paid in cash.
 * **Accounting** - a portfolio is a pure function of the trade list (coupons, maturities, MTM are derived), so only trades are stored. Leaderboard ranks by net worth.
 * **News shocks** - from `/admin`: instant jumps in a stock, sector, FX pair, commodity or the rate curve (RATES, in bp).
@@ -105,4 +106,4 @@ tests/         pytest suite             data/prices.csv         (optional) real 
 
 ## Simpler than before
 
-This is the simplified version (no futures, options, margin, short selling or technical/fundamental analysis). The full version is in the git history: `git checkout 8ae37bf`.
+This is the simplified version (no futures, margin, short selling or technical/fundamental analysis; options are kept in a basic buy-only form). The full version is in the git history: `git checkout 8ae37bf`.

@@ -25,35 +25,40 @@ code,kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px
 <div class="prog"><i id="pg"></i></div>
 <div class="card" style="margin-top:12px">
 
-<div class="step on"><h2>Welcome 👋</h2><div class="t">Step 1 of 7 · 30 sec</div>
+<div class="step on"><h2>Welcome 👋</h2><div class="t">Step 1 of 8 · 30 sec</div>
 <p>You are a portfolio manager in a live, shared market. Everyone starts with the <b>same amount of virtual cash</b> and sees the same prices. Whoever has the highest <b>net worth</b> at the end tops the leaderboard.</p>
 <ul><li>Assets: <b>stocks, an index ETF, government bonds, currencies, and commodities</b> (gold, silver, crude oil).</li><li>Prices replay market-like behaviour, sped up: a trading day passes in a minute or two.</li><li>News breaks at random and moves prices, so stay alert.</li></ul>
 <div class="tip">No real money is involved. Experiment freely.</div></div>
 
-<div class="step"><h2>Joining &amp; your starting capital</h2><div class="t">Step 2 of 7 · 30 sec</div>
+<div class="step"><h2>Joining &amp; your starting capital</h2><div class="t">Step 2 of 8 · 30 sec</div>
 <p>Pick a name, an optional team and a PIN of 4+ characters. The PIN lets you log back in from another phone or laptop.</p>
 <p>Your <b>Net worth</b> and return % are always shown at the top right. Net worth = cash + the value of everything you hold.</p>
 <div class="warn"><b>Concentration limit:</b> you can't put more than the contest limit (usually <b>30% of net worth</b>) in one asset. A gold ETF and gold itself count together. Spread your bets.</div></div>
 
-<div class="step"><h2>Reading the Market tab</h2><div class="t">Step 3 of 7 · 45 sec</div>
+<div class="step"><h2>Reading the Market tab</h2><div class="t">Step 3 of 8 · 45 sec</div>
 <p>The big table lists everything you can trade. Use the chips (Equity, Bond, FX…) to filter.</p>
 <div class="grid2"><div><b>Bid / Ask</b><br>You sell at the bid and buy at the ask. The gap (the spread) is a small cost.</div><div><b>Chg %</b><br>Move since the previous close.</div><div><b>Lot</b><br>Units per lot. You buy and sell in whole lots.</div><div><b>Chart</b><br>Click any row to see its recent price chart.</div></div></div>
 
-<div class="step"><h2>Placing your first trade</h2><div class="t">Step 4 of 7 · 45 sec</div>
+<div class="step"><h2>Placing your first trade</h2><div class="t">Step 4 of 8 · 45 sec</div>
 <ol><li>Click a stock, e.g. <code>RELIANCE</code>.</li><li>In the <b>Order ticket</b>, enter a quantity (number of lots).</li><li>Press <b>BUY</b>. It fills at the ask plus a small price impact for big sizes, plus fees.</li></ol>
 <p>Your holdings appear in the <b>Portfolio</b> tab with average price, profit and loss, and a chart of where your capital is. Close a position with the button on its row.</p>
 <div class="tip">Everything is paid for in full with cash and is long-only: you can only sell what you own.</div>
 <div class="warn">Trading is only possible while the contest status at the top says <b>running</b>.</div></div>
 
-<div class="step"><h2>Bonds &amp; the yield curve</h2><div class="t">Step 5 of 7 · 45 sec</div>
+<div class="step"><h2>Bonds &amp; the yield curve</h2><div class="t">Step 5 of 8 · 45 sec</div>
 <p>Government bonds pay a coupon (added to your cash) and are priced from the <b>yield curve</b>, shown in the <b>Bonds &amp; curve</b> tab.</p>
 <ul><li><b>Yields up → bond prices down</b>, and long bonds move more than short ones.</li><li>News about interest rates shifts the whole curve.</li><li>T-bills pay no coupon and are repaid at face value when they mature.</li></ul></div>
 
-<div class="step"><h2>Currencies &amp; commodities</h2><div class="t">Step 6 of 7 · 30 sec</div>
+<div class="step"><h2>Currencies &amp; commodities</h2><div class="t">Step 6 of 8 · 30 sec</div>
 <p>You can buy <b>USD/INR, EUR/INR, gold, silver and crude oil</b> directly, or through the gold and silver ETFs. A currency or commodity rising in rupee terms makes your holding worth more.</p>
 <p>Rupee weakness, oil spikes and global risk-off news all show up here. Use them to diversify away from stocks.</p></div>
 
-<div class="step"><h2>News, leaderboard &amp; tips</h2><div class="t">Step 7 of 7 · 60 sec</div>
+<div class="step"><h2>Options (the basic kind)</h2><div class="t">Step 7 of 8 · 60 sec</div>
+<p>Open the <b>Options</b> tab. An option is a bet on where a price will be on its <b>expiry day</b>, for a small up-front price (the premium).</p>
+<ul><li><b>Call</b>: pays off if the price ends <b>above</b> the strike. <b>Put</b>: pays off if it ends <b>below</b> the strike.</li><li>Pick NIFTY, RELIANCE or TCS, choose an expiry, click a price in the table and buy it.</li><li>The most you can lose is the premium you paid. If it ends worthless it expires at zero; if it ends in the money you get the difference in cash.</li></ul>
+<div class="tip">Options move much more than the stock itself, so keep position sizes small. You can only buy them and sell ones you own.</div></div>
+
+<div class="step"><h2>News, leaderboard &amp; tips</h2><div class="t">Step 8 of 8 · 60 sec</div>
 <div class="quiz" id="quiz"><p><b>You hold only a stock. Can you sell more than you own?</b></p>
 <button data-c="0">Yes, you can short anything</button><button data-c="1">No: you can only sell what you own</button><button data-c="0">Only on Fridays</button><p id="qr" class="mut"></p></div>
 <ul><li>Diversify across asset types: a news shock usually hits one asset class at a time.</li><li>Watch the <b>News</b> tab: headlines show which assets are affected and by how much.</li><li>Check the <b>Leaderboard</b> to see how you rank.</li></ul>

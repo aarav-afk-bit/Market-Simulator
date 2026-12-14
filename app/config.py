@@ -44,3 +44,5 @@ DATABASE_URL = _db
 IMPACT_BPS_PER_UNIT_LIQ = 10.0   # price impact (bps) when order notional == liquidity
 MAX_IMPACT = 0.02
 MAX_ORDER_LOTS = 100_000
+
+OPT_CYCLE_DAYS = 21           # options expire every 21 trading days

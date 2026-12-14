@@ -73,6 +73,25 @@ def test_currency_and_gold_are_tradable_spot():
         MARKET.uni.parse("NIFTYFUT-D21")
 
 
+def test_basic_options_price_and_settle():
+    spot = MARKET.spot("NIFTY", 0)
+    ch = MARKET.uni.chain_symbols("NIFTY", 21, spot)
+    k, csym, psym = ch[len(ch) // 2]
+    c, p = MARKET.uni.parse(csym), MARKET.uni.parse(psym)
+    assert c.kind == "option" and c.is_call and not p.is_call
+    assert MARKET.mid(c, 0) > 0 and MARKET.mid(p, 0) > 0
+    far = MARKET.uni.parse(ch[0][1])               # deep ITM call costs more than a deep OTM call
+    otm = MARKET.uni.parse(ch[-1][1])
+    assert MARKET.mid(far, 0) > MARKET.mid(otm, 0)
+    # buy a call, hold to expiry: cash settles at intrinsic value
+    trades = [{"id": 1, "tick": 0, "symbol": csym, "side": 1, "qty": 1, "price": MARKET.mid(c, 0), "fee": 20.0}]
+    et = c.expiry_tick
+    pf = ledger.compute(trades, et, MARKET, 10_000_000)
+    assert pf["positions"] == []
+    want = 10_000_000 - 20 - c.lot * MARKET.mid(c, 0) + c.lot * MARKET.settle_value(c, et)
+    assert abs(pf["cash"] - round(want, 2)) < 1
+
+
 # ---------------------------------------------------------------- API
 @pytest.fixture(scope="module")
 def client():
@@ -106,10 +125,14 @@ def test_full_flow(client):
     assert client.post("/api/order", json={"symbol": "TCS", "side": "sell", "qty": 11}, headers=h).status_code == 400
     assert client.post("/api/order", json={"symbol": "GOLD", "side": "buy", "qty": 2}, headers=h).status_code == 200
     assert client.post("/api/order", json={"symbol": "NIFTY", "side": "buy", "qty": 1}, headers=h).status_code == 400   # reference only
+    ch = client.get("/api/chain?underlying=NIFTY").json()
+    osym = ch["rows"][len(ch["rows"]) // 2]["call"]["symbol"]
+    assert client.post("/api/order", json={"symbol": osym, "side": "buy", "qty": 1}, headers=h).status_code == 200
+    assert client.post("/api/order", json={"symbol": osym, "side": "sell", "qty": 2}, headers=h).status_code == 400    # can't write options
     # absurd size must be refused: not enough cash
     assert client.post("/api/order", json={"symbol": "INFY", "side": "buy", "qty": C.MAX_ORDER_LOTS}, headers=h).status_code == 400
     pf = client.get("/api/portfolio", headers=h).json()
-    assert pf["equity"] < C.START_CASH and len(pf["positions"]) == 2     # paid spread + fees
+    assert pf["equity"] < C.START_CASH and len(pf["positions"]) == 3     # paid spread + fees
     lb = client.get("/api/leaderboard").json()
     assert lb["rows"][0]["name"] == "alice"
 
