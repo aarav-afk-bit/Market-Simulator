@@ -10,7 +10,6 @@ DATA_DIR = ROOT / "data"
 TICKS_PER_DAY = 375            # 1 tick = 1 simulated minute (NSE 09:15-15:30)
 DAYS_PER_YEAR = 252
 TICKS_PER_YEAR = TICKS_PER_DAY * DAYS_PER_YEAR
-FUT_CYCLE_DAYS = 21            # one "month" = 21 trading days
 COUPON_PERIOD_DAYS = 126       # semi-annual coupons
 
 # --- contest settings -----------------------------------------------------
@@ -20,8 +19,6 @@ CONTEST_DAYS = int(os.getenv("CONTEST_DAYS", "30"))          # trading days repl
 DEFAULT_SEC_PER_TICK = float(os.getenv("SEC_PER_TICK", "0.2"))  # 0.2s -> 75s per day
 REPLAY_START_DATE = os.getenv("REPLAY_START_DATE", "")       # e.g. 2020-02-03
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "change-me")
-USD_RATE = float(os.getenv("USD_RATE", "0.04"))              # USD cash rate (futures carry)
-EUR_RATE = float(os.getenv("EUR_RATE", "0.02"))
 
 # --- risk rules --------------------------------------------------------------
 MAX_CONCENTRATION = float(os.getenv("MAX_CONCENTRATION", "0.30"))   # max share of net worth in one underlying

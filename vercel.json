@@ -3,5 +3,5 @@
   "functions": {
     "api/index.py": { "includeFiles": "{app,data}/**", "maxDuration": 30 }
   },
-  "regions": ["bom1"]
+  "regions": ["hnd1"]
 }

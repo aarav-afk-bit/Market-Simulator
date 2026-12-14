@@ -19,13 +19,11 @@ from sqlalchemy import delete, func, select
 
 from . import config as C
 from . import data as D
-from . import fundamentals as F
-from . import indicators as I
 from . import ledger, pricing
 from .db import (Event, SessionLocal, State, Trade, User, current_tick, get_setting, init_db, load_events,
                  set_setting)
 from .engine import Engine
-from .instruments import BONDS, FUTURES, OPTIONS, Universe
+from .instruments import BONDS
 from .market import Market
 from .trading import TradeError, fill
 from .news import AutoNews
@@ -64,8 +62,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # --- CDN caching: public, user-independent GETs are cached at Vercel's edge for a few seconds, so ~120
 # contestants polling the same data cost ~1 function call per TTL instead of one each (keeps the free tier enough).
-_PUBLIC_TTL = {"/api/live": 2, "/api/state": 2, "/api/quotes": 2, "/api/leaderboard": 3, "/api/news": 5, "/api/curve": 3,
-               "/api/screener": 10, "/api/analysis": 8, "/api/history": 4, "/api/chartdaily": 30, "/api/chain": 3}
+_PUBLIC_TTL = {"/api/live": 2, "/api/state": 2, "/api/quotes": 2, "/api/leaderboard": 3, "/api/news": 5, "/api/curve": 3, "/api/history": 4}
 
 
 @app.middleware("http")
@@ -207,40 +204,10 @@ def curve(s=Depends(db)):
             continue
         mid = mkt.mid(inst, tick)
         rem = (inst.expiry_tick - tick) / C.TICKS_PER_YEAR
-        risk = pricing.bond_risk(tick, inst.coupon, inst.maturity_day, y3, y10)
         bonds.append({"symbol": sym, "name": inst.name, "coupon": inst.coupon, "years": round(rem, 2), "price": round(mid, 3),
-                      "ytm": round(pricing.curve_yield(rem, y3, y10), 3), "mod_duration": round(risk["mod_duration"], 3),
-                      "convexity": round(risk["convexity"], 2),
-                      "dv01_lot": round(risk["dv01_per_100"] * inst.lot, 2)})
+                      "ytm": round(pricing.curve_yield(rem, y3, y10), 3)})
     out["bonds"] = bonds
     return out
-
-
-@app.get("/api/chain")
-def chain(underlying: str = "NIFTY", expiry: int | None = None, s=Depends(db)):
-    underlying = underlying.upper()
-    if underlying not in OPTIONS:
-        raise HTTPException(400, f"Options available on: {', '.join(OPTIONS)}")
-    _, tick, _ = now_state(s)
-    mkt = mkt_at(s, tick)
-    exps = Universe.expiries(tick // C.TICKS_PER_DAY)
-    expiry = expiry if expiry in exps else exps[0]
-    spot = mkt.spot(underlying, tick)
-    rows = []
-    for k, csym, psym in mkt.uni.chain_symbols(underlying, expiry, spot):
-        row = {"strike": k}
-        for side, sym in (("call", csym), ("put", psym)):
-            inst = mkt.uni.parse(sym)
-            g = mkt.option_calc(inst, tick)
-            hs = mkt.half_spread(inst, g["price"])
-            row[side] = {"symbol": sym, "bid": round(max(g["price"] - hs, 0.05), 2), "ask": round(g["price"] + hs, 2),
-                         "mid": round(g["price"], 2), "iv": round(g["iv"] * 100, 2), "delta": round(g["delta"], 3),
-                         "gamma": round(g["gamma"], 6), "vega": round(g["vega"], 3), "theta": round(g["theta"], 3)}
-        rows.append(row)
-    fwd = mkt.forward(underlying, tick, expiry * C.TICKS_PER_DAY - 1)
-    return {"underlying": underlying, "expiry": expiry, "expiries": exps, "spot": round(spot, 2), "forward": round(fwd, 2),
-            "lot": OPTIONS[underlying], "days_to_expiry": round((expiry * C.TICKS_PER_DAY - 1 - tick) / C.TICKS_PER_DAY, 2),
-            "rows": rows}
 
 
 @app.get("/api/history")
@@ -294,26 +261,18 @@ def login(r: LoginIn, s=Depends(db)):
 
 
 def allocation(pf: dict) -> dict:
-    """How the contestant's capital is spread: cash vs market value by asset class
-    (as % of net worth), plus gross notional exposure through futures/options."""
+    """How the contestant's capital is spread: cash vs market value by asset class (as % of net worth),
+    plus the share of net worth in each concentration group."""
     eq = pf["equity"] or 1.0
     by_cls: dict[str, float] = defaultdict(float)
-    expo: dict[str, float] = defaultdict(float)
     for p in pf["positions"]:
-        if p["kind"] == "future":
-            expo[p["cls"]] += abs(p["qty"] * p["lot"] * p["mid"])
-            by_cls["Futures margin P&L"] += p["value"]
-        elif p["kind"] == "option":
-            by_cls["Options (premium value)"] += p["value"]
-        else:
-            by_cls[p["cls"]] += p["value"]
+        by_cls[p["cls"]] += p["value"]
     rows = [{"label": "Cash", "value": pf["cash"]}] + [{"label": k, "value": round(v, 2)} for k, v in by_cls.items()]
     for r in rows:
         r["pct"] = round(r["value"] / eq * 100, 2)
     conc = sorted(({"label": k, "pct": round(v / eq * 100, 1)} for k, v in pf.get("exposure", {}).items()),
                   key=lambda r: -abs(r["pct"]))
-    return {"rows": rows, "concentration": conc, "futures_exposure": [{"label": k, "notional": round(v, 2), "pct": round(v / eq * 100, 1)}
-                                                for k, v in expo.items()]}
+    return {"rows": rows, "concentration": conc}
 
 
 def _portfolio(s, u: User, mkt: Market, tick: int) -> dict:
@@ -367,7 +326,7 @@ def order(o: OrderIn, x_token: str | None = Header(None), s=Depends(db)):
         raise HTTPException(400, str(ex))
     s.commit()
     return {"filled": True, "symbol": inst.symbol, "side": o.side, "qty": o.qty, "price": row["price"], "fee": row["fee"],
-            "equity": after["equity"], "free_funds": after["free_funds"], "margin": after["margin"]}
+            "equity": after["equity"], "cash": after["cash"]}
 
 
 _lb_cache = {"t": 0.0, "tick": -1, "rows": []}
@@ -390,8 +349,7 @@ def leaderboard(s=Depends(db)):
     for u in s.scalars(select(User)):
         pf = ledger.compute(by[u.id], tick, mkt, cash0)
         rows.append({"name": u.name, "team": u.team, "equity": pf["equity"],
-                     "return_pct": round((pf["equity"] / cash0 - 1) * 100, 3), "trades": len(by[u.id]),
-                     "margin": pf["margin"]})
+                     "return_pct": round((pf["equity"] / cash0 - 1) * 100, 3), "trades": len(by[u.id])})
     rows.sort(key=lambda r: -r["equity"])
     for i, r in enumerate(rows, 1):
         r["rank"] = i
@@ -399,66 +357,6 @@ def leaderboard(s=Depends(db)):
         _lb_cache.update(t=time.time(), tick=tick, rows=rows)
     return {"tick": tick, "rows": rows}
 
-
-
-# ------------------------------------------------------------------ analysis (technical + fundamental)
-def _inst_or_404(mkt, symbol: str):
-    try:
-        return mkt.uni.parse(symbol)
-    except KeyError:
-        raise HTTPException(404, "Unknown symbol")
-
-
-@app.get("/api/analysis")
-def analysis(symbol: str, s=Depends(db)):
-    _, tick, _ = now_state(s)
-    mkt = mkt_at(s, tick)
-    inst = _inst_or_404(mkt, symbol)
-    name, note = I.series_name(inst)
-    return {"symbol": inst.symbol, "name": inst.name, "kind": inst.kind, "tick": tick,
-            "technical": I.snapshot(mkt, name, tick) if name else None, "tech_note": note,
-            "fundamental": F.fundamentals_for(mkt, inst, tick)}
-
-
-@app.get("/api/chartdaily")
-def chartdaily(symbol: str, n: int = Query(250, ge=30, le=600), s=Depends(db)):
-    _, tick, _ = now_state(s)
-    mkt = mkt_at(s, tick)
-    name, _ = I.series_name(_inst_or_404(mkt, symbol))
-    if not name:
-        raise HTTPException(400, "No series for this instrument")
-    return I.daily_chart(mkt, name, tick, n)
-
-
-_screen = {"key": None, "data": None}
-
-
-@app.get("/api/screener")
-def screener(s=Depends(db)):
-    """Compact technical + fundamental line per underlying (refreshed every 75 ticks)."""
-    _, tick, _ = now_state(s)
-    key = tick // 75
-    if _screen["key"] == key:
-        return _screen["data"]
-    mkt = mkt_at(s, tick)
-    rows = {}
-    for name in I.SERIES:
-        if name in ("Y3M", "Y10"):
-            continue
-        snap = I.snapshot(mkt, name, tick)
-        sma50 = snap["indicators"].get("SMA50")
-        row = {"rsi": snap["indicators"].get("RSI14"), "trend": None if not sma50 else round((snap["price"] / sma50 - 1) * 100, 2),
-               "rating": snap["rating"], "score": snap["score"], "ret1m": snap["returns"]["1M"]}
-        row.update(F.summary(mkt, name, tick))
-        rows[name] = row
-    data = {"tick": tick, "rows": rows}
-    _screen.update(key=key, data=data)
-    return data
-
-
-@app.get("/api/indicator-list")
-def indicator_list():
-    return {"indicators": I.INDICATORS, "ops": list(I.OPS)}
 
 
 # ------------------------------------------------------------------ admin
@@ -490,7 +388,6 @@ def control(c: ControlIn, s=Depends(db)):
         s.execute(delete(Event))
         st.status, st.base_tick, st.anchor_ts = "idle", 0, 0.0
     s.commit()
-    I.clear_cache()
     _lb_cache["t"] = 0.0
     _, new_tick, new_status = now_state(s)
     return {"ok": True, "tick": new_tick, "status": new_status}
@@ -541,7 +438,6 @@ def add_event(e: EventIn, s=Depends(db)):
 def del_event(eid: int, s=Depends(db)):
     s.execute(delete(Event).where(Event.id == eid))
     s.commit()
-    I.clear_cache()
     return {"ok": True}
 
 

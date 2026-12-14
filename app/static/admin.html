@@ -7,11 +7,11 @@
   <div class="card"><h3>Admin token</h3><div class="pad"><input id="tok" type="password" placeholder="ADMIN_TOKEN env var"><div class="mut" style="margin-top:6px">Kept only in this browser tab.</div></div></div>
   <div class="card"><h3>Starting capital per contestant</h3><div class="pad">
     <div class="row"><input id="cap" type="number" step="100000" min="10000" value="10000000"><button class="btn buy" onclick="setCap()">Set capital</button></div>
-    <div class="mut" style="margin-top:6px">Every contestant gets this virtual amount (₹) to spread across stocks, bonds, futures, options, FX and commodities. Currently: <b id="capNow">–</b>. Locked once anyone has traded - use <b>Reset contest</b> first (users are kept).</div>
+    <div class="mut" style="margin-top:6px">Every contestant gets this virtual amount (₹) to spread across stocks, ETFs, bonds, currencies and commodities. Currently: <b id="capNow">–</b>. Locked once anyone has traded - use <b>Reset contest</b> first (users are kept).</div>
     <div id="capmsg" style="margin-top:8px"></div></div></div>
   <div class="card"><h3>Concentration limit</h3><div class="pad">
     <div class="row"><input id="lim" type="number" min="5" max="100" step="1" value="30"><button class="btn buy" onclick="setLim()">Set max %</button></div>
-    <div class="mut" style="margin-top:6px">Max share of a contestant's net worth in <b>one asset</b> (a stock plus its futures/options, an ETF with its index/commodity, or a single bond). Currently: <b id="limNow">–</b>. 100 = no limit. Applies to new orders; positions that drift above it after a rally are not force-sold but can't be added to.</div>
+    <div class="mut" style="margin-top:6px">Max share of a contestant's net worth in <b>one asset</b> (a single stock, a bond issue, a currency, or a commodity together with its ETF). Currently: <b id="limNow">–</b>. 100 = no limit. Applies to new orders; positions that drift above it after a rally are not force-sold but can't be added to.</div>
     <div id="limmsg" style="margin-top:8px"></div></div></div>
   <div class="card"><h3>Clock</h3><div class="pad">
     <div class="row"><button class="btn buy" onclick="ctl({action:'start'})">▶ Start / resume</button><button class="btn ghost" onclick="ctl({action:'pause'})">⏸ Pause</button></div>
@@ -24,7 +24,7 @@
     <input id="head" placeholder="Headline, e.g. RBI surprises with 25bp rate cut">
     <div class="row" style="margin-top:8px"><select id="target"></select><input id="shock" type="number" step="0.5" value="-3"></div>
     <div class="row" style="margin-top:8px"><input id="delay" type="number" min="0" value="0" title="delay in ticks"><button class="btn buy" onclick="pub()">Publish</button></div>
-    <div class="mut" style="margin-top:6px">Shock is in <b>%</b> for price targets (−3 = −3%) and in <b>bp</b> for RATES (−25 = −25bp on the 3M and 10Y yields). Delay is in ticks (0 = now). Implied vols spike afterwards and decay over ~3 days.</div>
+    <div class="mut" style="margin-top:6px">Shock is in <b>%</b> for price targets (−3 = −3%) and in <b>bp</b> for RATES (−25 = −25bp on the 3M and 10Y yields). Delay is in ticks (0 = now).</div>
     <div id="emsg" style="margin-top:8px"></div></div></div>
   <div class="card"><h3>Scheduled / published news</h3><div class="scroll" style="max-height:340px"><table><thead><tr><th>Tick</th><th>Target</th><th>Shock</th><th>Headline</th><th></th></tr></thead><tbody id="evs"></tbody></table></div></div>
 </main>
